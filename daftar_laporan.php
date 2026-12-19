@@ -1,0 +1,7 @@
+<?php
+header('Content-Type: application/json; charset=UTF-8');require_once '../koneksi.php';require_once 'auth.php';wajib_login();
+if($_SERVER['REQUEST_METHOD']!=='GET')balas_auth(false,'Metode tidak diizinkan.',405);
+$sql="SELECT id,DATE_FORMAT(tanggal,'%Y-%m-%dT%H:%i:%s') AS timestamp,operator,saldo_awal AS saldoAwal,total,selisih,uang_dipakai AS uangDipakai,uang_tambahan AS uangTambahan,fee,chase,brimo,smile,payfazz,digi_pos AS digiPos,qris,merchant,bsi,qris_count AS qrisCount,merchant_count AS merchantCount,ket_bsi AS ketBsi,ket_uang_dipakai AS ketUangDipakai,ket_uang_tambahan AS ketUangTambahan,ket_total_fee AS ketTotalFee,catatan FROM laporan";
+if($_SESSION['role']==='operator'){$sql.=' WHERE operator=?';$sql.=' ORDER BY tanggal DESC,id DESC';$s=$conn->prepare($sql);$s->bind_param('s',$_SESSION['nama']);$s->execute();$r=$s->get_result();}else{$sql.=' ORDER BY tanggal DESC,id DESC';$r=$conn->query($sql);}
+if(!$r)balas_auth(false,'Gagal mengambil data laporan.',500);$data=[];while($row=$r->fetch_assoc()){foreach(['saldoAwal','total','selisih','uangDipakai','uangTambahan','fee','chase','brimo','smile','payfazz','digiPos','qris','merchant','bsi'] as $k)$row[$k]=(float)$row[$k];$row['qrisCount']=(int)$row['qrisCount'];$row['merchantCount']=(int)$row['merchantCount'];$data[]=$row;}
+if(isset($s))$s->close();echo json_encode(['status'=>true,'jumlah'=>count($data),'data'=>$data],JSON_UNESCAPED_UNICODE);
